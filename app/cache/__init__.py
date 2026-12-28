@@ -1,0 +1,1 @@
+"""Cache package — Redis integration with graceful fallback."""
