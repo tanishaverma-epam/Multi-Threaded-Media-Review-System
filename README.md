@@ -234,7 +234,7 @@ This is simple but effective. No machine learning required.
 ### Prerequisites
 - Python 3.11 or higher
 - pip
-- (Optional) Redis server
+- Redis server
 
 ### Step 1: Clone or extract the project
 ```powershell
