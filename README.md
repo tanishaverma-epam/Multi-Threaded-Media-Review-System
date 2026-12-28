@@ -1,5 +1,4 @@
-<<<<<<< HEAD
-# 🎬 Media Review System
+# Media Review System
 
 A CLI-based application for reviewing and discovering movies, web series, and songs. Built with Python, SQLAlchemy, SQLite, Redis, and clean architecture principles.
 
