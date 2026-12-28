@@ -15,16 +15,6 @@ This is a command-line application where users can:
 - **See what's trending** and **top rated**
 - **Get personalised recommendations** based on their taste
 
-It's built as a learning project to demonstrate real backend engineering concepts: layered architecture, design patterns, caching, concurrency, and proper database design.
-
----
-
-## Why Build This?
-
-If you're learning Python backend development, you've probably built a few scripts and maybe a REST API. But understanding how production software is *structured* — how to separate concerns, cache data, handle concurrency safely, and use design patterns — is a different skill.
-
-This project packs all of those concepts into one working application that you can run on your own machine, read through, and modify.
-
 ---
 
 ## Features
@@ -388,3 +378,6 @@ git commit -m "Add feature"   # Commit with a message
 git log --oneline             # View commit history
 git diff                      # See unstaged changes
 ```
+
+---
+=======

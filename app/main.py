@@ -1,7 +1,6 @@
 """
 Application bootstrap.
-
-Initialises the database, configures logging, and launches the CLI.
+Initialises database, configures logging, parses CLI arguments.
 """
 
 import logging
@@ -12,12 +11,10 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    """Entry point: set up everything and start the interactive CLI."""
+    """Entry point: set up everything and execute the CLI command."""
     configure_logging()
-    logger.info("Starting Media Review System...")
     init_db()
 
-    # Import CLI here to avoid circular imports during setup
     from app.cli import run_cli
     run_cli()
 
