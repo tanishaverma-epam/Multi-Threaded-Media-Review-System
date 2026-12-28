@@ -1,11 +1,10 @@
-<<<<<<< HEAD
-# 🎬 Media Review System
+# Media Review System
 
 A CLI-based application for reviewing and discovering movies, web series, and songs. Built with Python, SQLAlchemy, SQLite, Redis, and clean architecture principles.
 
 ---
 
-## 📋 What Is This?
+## What Is This?
 
 This is a command-line application where users can:
 - **Register** and **log in**
@@ -20,7 +19,7 @@ It's built as a learning project to demonstrate real backend engineering concept
 
 ---
 
-## 🤔 Why Build This?
+## Why Build This?
 
 If you're learning Python backend development, you've probably built a few scripts and maybe a REST API. But understanding how production software is *structured* — how to separate concerns, cache data, handle concurrency safely, and use design patterns — is a different skill.
 
@@ -28,7 +27,7 @@ This project packs all of those concepts into one working application that you c
 
 ---
 
-## ✨ Features
+## Features
 
 | Feature | Description |
 |---|---|
@@ -43,7 +42,7 @@ This project packs all of those concepts into one working application that you c
 
 ---
 
-## 🛠 Technology Stack
+## Technology Stack
 
 | Technology | Why It's Used |
 |---|---|
@@ -58,7 +57,7 @@ This project packs all of those concepts into one working application that you c
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 media-review-system/
@@ -123,7 +122,7 @@ media-review-system/
 
 ---
 
-## 🏗 Architecture
+## Architecture
 
 ```mermaid
 graph TD
@@ -155,7 +154,7 @@ graph TD
 
 ---
 
-## 🎯 Design Patterns Explained
+## Design Patterns Explained
 
 ### Repository Pattern
 **Where:** `app/repositories/`
@@ -179,7 +178,7 @@ graph TD
 
 ---
 
-## 🔄 Recommendation Algorithm
+## Recommendation Algorithm
 
 The recommendation engine combines two strategies:
 
@@ -198,7 +197,7 @@ This is simple but effective. No machine learning required.
 
 ---
 
-## ⚡ Redis Caching
+## Redis Caching
 
 **Strategy:** Cache-aside (also called "lazy loading")
 
@@ -218,7 +217,7 @@ This is simple but effective. No machine learning required.
 
 ---
 
-## 🧵 Multithreading
+## Multithreading
 
 **Where:** `StatisticsService.get_all_media_stats()`
 
@@ -230,12 +229,12 @@ This is simple but effective. No machine learning required.
 
 ---
 
-## 🚀 Installation & Setup (Windows PowerShell)
+## Installation & Setup (Windows PowerShell)
 
 ### Prerequisites
 - Python 3.11 or higher
 - pip
-- (Optional) Redis server
+- Redis server
 
 ### Step 1: Clone or extract the project
 ```powershell
@@ -263,20 +262,18 @@ python -m pip install -r requirements.txt
 python -m pip install -e .
 ```
 
-### Step 4: (Optional) Configure environment
+### Step 4: Configure environment
 ```powershell
 Copy-Item .env.example .env
 # Edit .env if needed (defaults work fine)
 ```
 
-### Step 5: (Optional) Install Redis
+### Step 5: Install Redis
 If you want caching:
 - **Windows:** Download from https://github.com/microsoftarchive/redis/releases or use WSL
 - **WSL/Linux:** `sudo apt install redis-server && sudo service redis-server start`
 
-**Don't have Redis? No problem.** The app runs without it — you'll see a warning, and all data comes from the database.
-
-### Step 6: Seed sample data (optional but recommended)
+### Step 6: Seed sample data  (to create sample data for reference)
 ```powershell
 python -m scripts.seed_data
 ```
@@ -293,7 +290,7 @@ python -m pytest -v
 
 ---
 
-## 🎮 Example CLI Workflow
+## Example CLI Workflow
 
 ```
 ========================================
@@ -365,7 +362,7 @@ python -m pytest -v
 
 ---
 
-## 🔧 Git Setup
+## Git Setup
 
 ### Initialise the repository
 ```bash
@@ -391,9 +388,3 @@ git commit -m "Add feature"   # Commit with a message
 git log --oneline             # View commit history
 git diff                      # See unstaged changes
 ```
-
----
-=======
-# Multi-Threaded-Media-Review-System
-Develop a CLI-based Media Review System that allows users to review movies, web shows, and songs, store ratings, and retrieve recommendations. This project will test Git, Python, SQL, Caching, Multithreading, and Design Patterns.
-
