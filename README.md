@@ -42,7 +42,7 @@ This project packs all of those concepts into one working application that you c
 
 ---
 
-## 🛠 Technology Stack
+## Technology Stack
 
 | Technology | Why It's Used |
 |---|---|
