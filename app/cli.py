@@ -6,38 +6,6 @@ Each command is run as:
 
 Login state is saved to .session.json so it persists between commands.
 
-AUTHENTICATION (interactive prompts for credentials):
-    python media_review.py --register
-    python media_review.py --login
-    python media_review.py --logout
-    python media_review.py --whoami
-
-MEDIA:
-    python media_review.py --list
-    python media_review.py --search <title>
-    python media_review.py --browse
-    python media_review.py --browse-type <movie|web_series|song>
-    python media_review.py --browse-genre <genre>
-    python media_review.py --add-media
-
-REVIEWS:
-    python media_review.py --review <media_id> <rating> <comment>
-    python media_review.py --bulk-review <file_path>
-    python media_review.py --view-reviews <media_id>
-    python media_review.py --my-reviews
-    python media_review.py --update-review <review_id> <rating> [new text]
-    python media_review.py --delete-review <review_id>
-
-DISCOVERY:
-    python media_review.py --top-rated
-    python media_review.py --trending
-    python media_review.py --recommend <user_id>
-    python media_review.py --notification <media_id>
-    python media_review.py --stats
-
-UTILITY:
-    python media_review.py --clear-cache
-    python media_review.py --commands
 """
 
 from __future__ import annotations
@@ -45,6 +13,8 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
+import time
 import sys
 from pathlib import Path
 
@@ -68,7 +38,7 @@ notification_service = NotificationService()
 cache = RedisCache()
 
 # ── Session persistence ──────────────────────────────────────────────
-SESSION_FILE = Path(".session.json")
+SESSION_FILE = Path(os.getenv("MEDIA_REVIEW_SESSION", ".session.json"))
 
 
 def _save_session(user_id: int, username: str) -> None:
@@ -105,11 +75,6 @@ def _require_login() -> tuple[int, str]:
         sys.exit(1)
     return user_id, username
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Display helpers
-# ═══════════════════════════════════════════════════════════════════════
-
 def _header(text: str) -> None:
     print(f"\n{'=' * 55}")
     print(f"  {text}")
@@ -119,10 +84,6 @@ def _header(text: str) -> None:
 def _separator() -> None:
     print("-" * 55)
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --register
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_register(args: argparse.Namespace) -> None:
     """Register a new user. Prompts for username, email, password."""
@@ -143,10 +104,6 @@ def cmd_register(args: argparse.Namespace) -> None:
         print(f"  You are now logged in as '{user.username}' (ID: {user.id}).")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --login
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_login(args: argparse.Namespace) -> None:
     """Log in. Prompts for email and password."""
     _header("Login")
@@ -164,11 +121,6 @@ def cmd_login(args: argparse.Namespace) -> None:
         _save_session(user.id, user.username)
         print(f"  Session saved. Logged in as '{user.username}' (ID: {user.id}).")
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --logout
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_logout(args: argparse.Namespace) -> None:
     """Clear saved session."""
     _, username = _load_session()
@@ -177,11 +129,6 @@ def cmd_logout(args: argparse.Namespace) -> None:
         print(f"\n  ✔ Logged out from '{username}'.")
     else:
         print("\n  ✔ No active session to clear.")
-
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --whoami
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_whoami(args: argparse.Namespace) -> None:
     """Show current login status."""
@@ -192,10 +139,6 @@ def cmd_whoami(args: argparse.Namespace) -> None:
         print("\n  ✘ Not logged in.")
         print("  Run: python media_review.py --login")
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --list
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_list(args: argparse.Namespace) -> None:
     """View all media."""
@@ -214,10 +157,6 @@ def cmd_list(args: argparse.Namespace) -> None:
         print(f"  {m.id:<5}{m.title:<30}{m.media_type:<12}{m.genre:<12}{year_str:<6}{avg_str}")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --search <title>
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_search(args: argparse.Namespace) -> None:
     """Search media by title."""
     title = " ".join(args.search)
@@ -232,10 +171,6 @@ def cmd_search(args: argparse.Namespace) -> None:
         avg_str = f"★ {avg:.1f}/10" if avg else "No ratings"
         print(f"  [{m.id}] {m.title} ({m.media_type}) | {m.genre} | {avg_str}")
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --review <media_id> <rating> <comment>
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_review(args: argparse.Namespace) -> None:
     """Submit a single review."""
@@ -276,19 +211,12 @@ def cmd_review(args: argparse.Namespace) -> None:
     print(f"\n  {'✔' if ok else '✘'}{msg}")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --bulk-review <file>
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_bulk_review(args: argparse.Namespace) -> None:
-    """Submit multiple reviews from a file.
+    """Submit many reviews from a file, concurrently.
 
     File format (one per line):
         media_id, rating, comment
-    Example file:
-        1, 8.5, Amazing movie
-        3, 7.0, Good but slow
-    Lines starting with # are skipped.
+    Blank lines and lines starting with # are skipped.
     """
     user_id, username = _require_login()
 
@@ -302,50 +230,51 @@ def cmd_bulk_review(args: argparse.Namespace) -> None:
     print(f"  File: {file_path}")
     _separator()
 
-    lines = file_path.read_text(encoding="utf-8").strip().splitlines()
-    success_count = 0
-    fail_count = 0
+    entries: list[tuple[int, float, str]] = []
+    line_numbers: list[int] = []
+    parse_errors = 0
 
-    for line_num, line in enumerate(lines, start=1):
-        line = line.strip()
+    # utf-8-sig also accepts files saved with a BOM by Windows editors
+    raw_lines = file_path.read_text(encoding="utf-8-sig").splitlines()
+    for line_num, raw_line in enumerate(raw_lines, start=1):
+        line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
 
-        file_parts = line.split(",", maxsplit=2)
-        if len(file_parts) < 2:
+        parts = line.split(",", maxsplit=2)
+        if len(parts) < 2:
             print(f"  Line {line_num}: ✘ Invalid format (expected: media_id, rating, comment)")
-            fail_count += 1
+            parse_errors += 1
             continue
-
         try:
-            media_id = int(file_parts[0].strip())
-            rating = float(file_parts[1].strip())
-            comment = file_parts[2].strip() if len(file_parts) > 2 else ""
+            media_id = int(parts[0].strip())
+            rating = float(parts[1].strip())
         except ValueError:
-            print(f"  Line {line_num}: ✘ Invalid media_id or rating")
-            fail_count += 1
+            print(f"  Line {line_num}: ✘ media_id must be an integer and rating a number")
+            parse_errors += 1
             continue
 
-        ok, msg, _ = review_service.add_review(
-            user_id=user_id,
-            media_id=media_id,
-            rating=rating,
-            review_text=comment,
-        )
-        status = "✔" if ok else "✘"
-        print(f"  Line {line_num}: {status} Media {media_id} — {msg}")
-        if ok:
-            success_count += 1
-        else:
-            fail_count += 1
+        comment = parts[2].strip() if len(parts) > 2 else ""
+        entries.append((media_id, rating, comment))
+        line_numbers.append(line_num)
+
+    if not entries:
+        print("\n  Nothing to submit.")
+        return
+
+    print(f"\n  Submitting {len(entries)} review(s) concurrently...\n")
+    started = time.perf_counter()
+    results = review_service.bulk_add_reviews(user_id, entries)
+    elapsed = time.perf_counter() - started
+
+    succeeded = 0
+    for line_num, (media_id, _, _), (ok, message) in zip(line_numbers, entries, results):
+        print(f"  Line {line_num}: {'✔' if ok else '✘'} Media {media_id}: {message}")
+        succeeded += ok
 
     _separator()
-    print(f"\n  Results: {success_count} succeeded, {fail_count} failed")
-
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --top-rated
-# ═══════════════════════════════════════════════════════════════════════
+    failed = len(entries) - succeeded + parse_errors
+    print(f"\n  Results: {succeeded} succeeded, {failed} failed ({elapsed:.2f}s)")
 
 def cmd_top_rated(args: argparse.Namespace) -> None:
     """Show highest-rated media."""
@@ -361,10 +290,6 @@ def cmd_top_rated(args: argparse.Namespace) -> None:
             f"— ★ {s['avg_rating']:.1f}/10  ({s['review_count']} reviews)"
         )
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --recommend <user_id>
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_recommend(args: argparse.Namespace) -> None:
     """Get recommendations for a user."""
@@ -388,10 +313,6 @@ def cmd_recommend(args: argparse.Namespace) -> None:
         print(f"  {i}. {m.title} ({m.media_type}) | {m.genre} | {avg_str}")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --notification <media_id>
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_notification(args: argparse.Namespace) -> None:
     """Get notifications for a media item."""
     media_id = args.notification
@@ -411,10 +332,6 @@ def cmd_notification(args: argparse.Namespace) -> None:
         print(f"  {note['icon']}{note['message']}")
     print()
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --view-reviews <media_id>
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_view_reviews(args: argparse.Namespace) -> None:
     """View all reviews for a media item."""
@@ -445,10 +362,6 @@ def cmd_view_reviews(args: argparse.Namespace) -> None:
         print()
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --my-reviews
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_my_reviews(args: argparse.Namespace) -> None:
     """Show all reviews by the logged-in user."""
     user_id, username = _require_login()
@@ -467,10 +380,6 @@ def cmd_my_reviews(args: argparse.Namespace) -> None:
             print(f"  Comment  : {r.review_text}")
         print()
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --update-review <review_id> <rating> [text]
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_update_review(args: argparse.Namespace) -> None:
     """Update a review."""
@@ -515,10 +424,6 @@ def cmd_update_review(args: argparse.Namespace) -> None:
     print(f"\n  {'✔' if ok else '✘'}{msg}")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --delete-review <review_id>
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_delete_review(args: argparse.Namespace) -> None:
     """Delete a review."""
     user_id, username = _require_login()
@@ -528,29 +433,6 @@ def cmd_delete_review(args: argparse.Namespace) -> None:
     ok, msg = review_service.delete_review(review_id, user_id)
     print(f"\n  {'✔' if ok else '✘'}{msg}")
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --browse
-# ═══════════════════════════════════════════════════════════════════════
-
-def cmd_browse(args: argparse.Namespace) -> None:
-    """Browse all media."""
-    _header("Browse Media")
-    items = media_service.browse_all()
-    if not items:
-        print("\n  No media found.")
-        return
-    _separator()
-    for m in items:
-        avg = review_service.get_average_rating(m.id)
-        avg_str = f"★ {avg:.1f}/10" if avg else "No ratings"
-        year_str = str(m.release_year) if m.release_year else "N/A"
-        print(f"  [{m.id}] {m.title} ({m.media_type}) | {m.genre} | {year_str} | {avg_str}")
-
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --browse-type <type>
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_browse_type(args: argparse.Namespace) -> None:
     """Browse by media type."""
@@ -564,11 +446,6 @@ def cmd_browse_type(args: argparse.Namespace) -> None:
         avg = review_service.get_average_rating(m.id)
         avg_str = f"★ {avg:.1f}/10" if avg else "No ratings"
         print(f"  [{m.id}] {m.title} | {m.genre} | {avg_str}")
-
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --browse-genre <genre>
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_browse_genre(args: argparse.Namespace) -> None:
     """Browse by genre."""
@@ -586,10 +463,6 @@ def cmd_browse_genre(args: argparse.Namespace) -> None:
         avg_str = f"★ {avg:.1f}/10" if avg else "No ratings"
         print(f"  [{m.id}] {m.title} ({m.media_type}) | {avg_str}")
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --add-media (interactive prompts)
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_add_media(args: argparse.Namespace) -> None:
     """Add a new media item. Prompts for details."""
@@ -624,9 +497,6 @@ def cmd_add_media(args: argparse.Namespace) -> None:
         print(f"  Media ID: {media.id}")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --trending
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_trending(args: argparse.Namespace) -> None:
     """Show trending media."""
@@ -642,10 +512,6 @@ def cmd_trending(args: argparse.Namespace) -> None:
             f"— ★ {t['avg_rating']:.1f}/10  ({t['review_count']} reviews)"
         )
 
-
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --stats
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_stats(args: argparse.Namespace) -> None:
     """Show application statistics."""
@@ -672,10 +538,6 @@ def cmd_stats(args: argparse.Namespace) -> None:
         print(f"  {s['title']:<30}{s['media_type']:<12}{avg_str:<8}{s['review_count']}")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --clear-cache
-# ═══════════════════════════════════════════════════════════════════════
-
 def cmd_clear_cache(args: argparse.Namespace) -> None:
     """Clear the Redis cache."""
     _header("Clear Cache")
@@ -685,9 +547,6 @@ def cmd_clear_cache(args: argparse.Namespace) -> None:
         print("\n  ⚠ Cache not available or already empty.")
 
 
-# ═══════════════════════════════════════════════════════════════════════
-#  Command: --commands (show all commands)
-# ═══════════════════════════════════════════════════════════════════════
 
 def cmd_commands(args: argparse.Namespace) -> None:
     """Show all available commands with examples."""
