@@ -283,21 +283,7 @@ python -m pytest -v
 
   ✔  Welcome back, tanisha!
 
-  Enter choice: 3
-
-==================================================
-  Browse Media
-==================================================
-  1. All media
-  2. Filter by type (movie / web_series / song)
-  3. Filter by genre
-  Choice: 1
-
-  [1] Inception (movie) | Sci-Fi | 9.0/10
-  [2] The Shawshank Redemption (movie) | Drama | 9.5/10
-  ...
-
-  Enter choice: 6
+  Enter choice: 4
 
 ==================================================
   Submit Review
