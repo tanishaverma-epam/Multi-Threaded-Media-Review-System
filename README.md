@@ -112,37 +112,7 @@ media-review-system/
 
 ---
 
-## Architecture
 
-```mermaid
-graph TD
-    CLI[CLI Layer - cli.py] --> Services[Service Layer]
-    Services --> Repos[Repository Layer]
-    Services --> Cache[Redis Cache]
-    Repos --> DB[SQLAlchemy + SQLite]
-    Services --> Executor[ThreadPoolExecutor]
-    Executor --> Repos
-    
-    subgraph Patterns
-        Factory[Media Factory]
-        Strategy[Recommendation Strategies]
-        Singleton[Cache Singleton]
-    end
-    
-    Services --> Factory
-    Services --> Strategy
-    Cache --> Singleton
-```
-
-**How it flows:**
-1. The **CLI** shows menus and reads input from the user
-2. It calls the appropriate **Service** (e.g., `review_service.add_review(...)`)
-3. The **Service** validates business rules, then calls a **Repository**
-4. The **Repository** runs the SQLAlchemy query against **SQLite**
-5. For frequently read data, the Service checks **Redis** first (cache-aside)
-6. For parallel work, the Service uses the **TaskExecutor** (each thread gets its own DB session)
-
----
 
 ## Design Patterns Explained
 
